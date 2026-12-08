@@ -391,7 +391,11 @@ export function StackModel({ action = false }: { action?: boolean }) {
     les.current.position.y = damp(les.current.position.y, action ? 30 : 0, action ? 0.9 : 4, dt);
     les.current.visible = les.current.position.y < 24;
   });
-  const legs: [number, number][] = [[0.85, 0.85], [-0.85, 0.85], [0.85, -0.85], [-0.85, -0.85]];
+  // Bacak ayakları BPC konisinin yüzeyine oturur (y=6,6'da koni yarıçapı ≈ 0,97)
+  // leg feet sit on the BPC cone's surface (cone radius ≈ 0.97 at y=6.6)
+  const legs: [number, number][] = [[1, 1], [-1, 1], [1, -1], [-1, -1]];
+  const LEG_Y0 = 6.55, LEG_Y1 = 10.3, K0 = 0.66, K1 = 0.3;
+  const legK = (y: number) => K0 + ((y - LEG_Y0) / (LEG_Y1 - LEG_Y0)) * (K1 - K0);
   return (
     <group>
       {[0, 90, 180, 270].map((d) => <Petal key={d} a={deg(d + 45)} open={action} />)}
@@ -404,10 +408,13 @@ export function StackModel({ action = false }: { action?: boolean }) {
           <mesh position={[0, SLA_H + 4.25 + 1.65, 0]} material={M.white}><cylinderGeometry args={[0.55, 2.02, 3.3, 64, 1, true]} /></mesh>
           <mesh position={[0, SLA_H + 4.25 + 3.3, 0]} material={M.white}><cylinderGeometry args={[0.55, 0.55, 0.06, 32]} /></mesh>
           {legs.map(([x, z], i) => (
-            <Rod key={i} a={[x, SLA_H + 7.6, z]} b={[x * 0.45, SLA_H + 10.3, z * 0.45]} r={0.07} material={M.red} />
+            <Rod key={i} a={[x * K0, SLA_H + LEG_Y0, z * K0]} b={[x * K1, SLA_H + LEG_Y1, z * K1]} r={0.07} material={M.red} />
           ))}
-          {[8.5, 9.4].map((y) => (
-            <mesh key={y} position={[0, SLA_H + y, 0]} rotation={[Math.PI / 2, 0, Math.PI / 4]} material={M.red}><torusGeometry args={[1.0 - (y - 8.5) * 0.3, 0.05, 6, 4]} /></mesh>
+          {[8.1, 9.2].map((y) => (
+            <mesh key={y} position={[0, SLA_H + y, 0]} rotation={[Math.PI / 2, 0, Math.PI / 4]} material={M.red}><torusGeometry args={[legK(y) * Math.SQRT2, 0.05, 6, 4]} /></mesh>
+          ))}
+          {legs.map(([x, z], i) => (
+            <mesh key={"f" + i} position={[x * K0, SLA_H + LEG_Y0 + 0.02, z * K0]} material={M.dark}><boxGeometry args={[0.24, 0.12, 0.24]} /></mesh>
           ))}
           <mesh position={[0, SLA_H + 10.45, 0]} material={M.nozzle}><cylinderGeometry args={[0.33, 0.45, 0.3, 16]} /></mesh>
           <mesh position={[0, SLA_H + 12.95, 0]} material={M.white}><cylinderGeometry args={[0.33, 0.33, 4.7, 24]} /></mesh>

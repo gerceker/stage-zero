@@ -171,7 +171,7 @@ const soyuz: Rocket = {
           { shape: "cyl", h: 5.0, d: 3.0, color: "#f1f2ee" },
           { shape: "cone", h: 2.6, d: 3.0, dTop: 1.25, color: "#f1f2ee" },
           { shape: "cyl", h: 0.4, d: 1.25, dTop: 1.0, color: "#f1f2ee" },
-          { shape: "tower", h: 6.0, d: 0.9, part: "sas" }
+          { shape: "tower", h: 6.0, d: 0.9, part: "sas", decor: "sas" }
         ],
         summary: {
           tr: "Kaporta, atmosferden geçerken uzay aracını korur. Tepedeki katı yakıtlı kaçış kulesi (SAS), bir arıza olursa kaportanın üst kısmını mürettebatın oturduğu modülle birlikte roketten koparır. Kule ~2 dakikada, kaporta ~2,5 dakikada atılır.",

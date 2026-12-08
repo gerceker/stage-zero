@@ -186,12 +186,34 @@ function Engines({ s, Y, id }: { s: LSeg; Y: (y: number) => number; id: string }
   );
 }
 
+/* Kule bacakları alttaki burun konisinin içine doğru uzanır; alt aşamalar üstte çizildiği için
+   bacaklar koninin yüzeyinden çıkıyormuş gibi görünür ve kule havada asılı kalmaz.
+   The tower legs reach down into the nose cone below. Lower stages are drawn on top, so the legs
+   appear to emerge from the cone's surface instead of floating above its tip. */
+export const TOWER_SINK = 1.2, TOWER_FOOT = 0.9;
+
 function Tower({ s, Y, id }: { s: LSeg; Y: (y: number) => number; id: string }) {
-  const bot = Y(s.y0), top = Y(s.y1);
-  const lt = bot - 2.8, mt = lt - 4.8, red = "#c8553d";
+  const bot = Y(s.y0), top = Y(s.y1), red = "#c8553d";
+  if (s.decor === "sas") {
+    // Soyuz SAS: kafes yok, gövde doğrudan kaporta ucuna oturur / no truss, the body sits right on the fairing tip
+    const w = 0.32, nz = bot - (s.y1 - s.y0) * 0.55, nose = top + 1.1;
+    return (
+      <g>
+        <polygon points={pts([[-0.5, bot], [0.5, bot], [w, bot - 0.5], [-w, bot - 0.5]])} fill={WHITE} {...EDGE} />
+        <rect x={-w} y={nose} width={w * 2} height={bot - 0.5 - nose} fill={WHITE} {...EDGE} />
+        <rect x={-w} y={nose} width={w * 2} height={bot - 0.5 - nose} fill={`url(#${id}-shade)`} pointerEvents="none" />
+        <rect x={-w} y={nz - 0.25} width={w * 2} height={0.5} fill="#5b6270" />
+        {[-1, 1].map((k) => <polygon key={k} points={pts([[k * w, nz - 0.2], [k * (w + 0.22), nz + 0.35], [k * w, nz + 0.25]])} fill={BLACK} />)}
+        <polygon points={pts([[-w, nose], [w, nose], [0.08, top + 0.1], [-0.08, top + 0.1]])} fill={WHITE} {...EDGE} />
+        <rect x={-0.03} y={top - 0.4} width={0.06} height={0.5} fill={BLACK} />
+      </g>
+    );
+  }
+  const foot = bot + TOWER_SINK, lt = bot - 2.8, mt = lt - 4.8, x0 = TOWER_FOOT, x1 = 0.35;
+  const at = (y: number) => x0 + ((foot - y) / (foot - lt)) * (x1 - x0);
   return (
     <g>
-      <path d={`M-0.85,${f(bot)} L-0.35,${f(lt)} M0.85,${f(bot)} L0.35,${f(lt)} M-0.85,${f(bot)} L0.35,${f(lt)} M0.85,${f(bot)} L-0.35,${f(lt)} M-0.6,${f(bot - 1.4)} L0.6,${f(bot - 1.4)}`} stroke={red} strokeWidth={0.14} fill="none" />
+      <path d={`M${-x0},${f(foot)} L${-x1},${f(lt)} M${x0},${f(foot)} L${x1},${f(lt)} M${-x0},${f(foot)} L${x1},${f(lt)} M${x0},${f(foot)} L${-x1},${f(lt)} M${-f(at(bot - 1.2))},${f(bot - 1.2)} L${f(at(bot - 1.2))},${f(bot - 1.2)}`} stroke={red} strokeWidth={0.14} fill="none" />
       <polygon points={pts([[-0.42, lt + 0.3], [0.42, lt + 0.3], [0.33, lt], [-0.33, lt]])} fill="#4a505c" />
       <rect x={-0.33} y={mt} width={0.66} height={lt - mt} fill={WHITE} {...EDGE} />
       <rect x={-0.33} y={mt} width={0.66} height={lt - mt} fill={`url(#${id}-shade)`} pointerEvents="none" />

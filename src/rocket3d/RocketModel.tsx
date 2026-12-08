@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
+import { TOWER_FOOT, TOWER_SINK } from "../rocket/Parts";
 import { useFrame } from "@react-three/fiber";
 import type { EngineMount } from "../data/types";
 import { activeIds, flameSource, partsOf, sidePositions, type Layout, type LSeg } from "../rocket/geometry";
@@ -216,12 +217,36 @@ function ThrustSection({ s }: { s: LSeg }) {
 
 /* ---------- kaçış kulesi / launch escape tower ---------- */
 function Tower({ s }: { s: LSeg }) {
-  const lt = s.y0 + 2.8, mt = lt + 4.8;
-  const legs: [number, number][] = [[0.8, 0.8], [-0.8, 0.8], [0.8, -0.8], [-0.8, -0.8]];
+  if (s.decor === "sas") {
+    // Soyuz SAS: kafessiz, kaporta ucuna oturan gövde / Soyuz SAS: no truss, body seated on the fairing tip
+    const h = s.y1 - s.y0, nz = s.y0 + h * 0.55;
+    return (
+      <group>
+        <mesh position={[0, s.y0 + 0.25, 0]} material={whiteMat}><cylinderGeometry args={[0.32, 0.5, 0.5, 24]} /></mesh>
+        <mesh position={[0, (s.y0 + 0.5 + s.y1 - 1.1) / 2, 0]} material={whiteMat} castShadow><cylinderGeometry args={[0.32, 0.32, h - 1.6, 24]} /></mesh>
+        <mesh position={[0, nz, 0]} material={metal}><cylinderGeometry args={[0.33, 0.33, 0.5, 24]} /></mesh>
+        {Array.from({ length: 6 }, (_, i) => {
+          const a = (i / 6) * Math.PI * 2;
+          return (
+            <mesh key={i} position={[Math.sin(a) * 0.38, nz - 0.05, Math.cos(a) * 0.38]} rotation={[Math.cos(a) * 0.6, 0, -Math.sin(a) * 0.6]} material={blackMat}>
+              <cylinderGeometry args={[0.06, 0.11, 0.3, 10]} />
+            </mesh>
+          );
+        })}
+        <mesh position={[0, s.y1 - 0.55, 0]} material={whiteMat}><cylinderGeometry args={[0.08, 0.32, 1.1, 24]} /></mesh>
+        <mesh position={[0, s.y1 + 0.1, 0]} material={blackMat}><cylinderGeometry args={[0.025, 0.025, 0.4, 6]} /></mesh>
+      </group>
+    );
+  }
+  // Bacaklar alttaki koninin içine uzanır, koni yüzeyinden çıkar / legs reach into the cone below and emerge from its surface
+  const foot = s.y0 - TOWER_SINK, lt = s.y0 + 2.8, mt = lt + 4.8;
+  const k0 = TOWER_FOOT / Math.SQRT2, k1 = 0.35 / Math.SQRT2;
+  const legs: [number, number][] = [[1, 1], [-1, 1], [1, -1], [-1, -1]];
+  const half = (y: number) => k0 + ((y - foot) / (lt - foot)) * (k1 - k0);
   return (
     <group>
       {legs.map(([x, z], i) => {
-        const from = new THREE.Vector3(x, s.y0, z), to = new THREE.Vector3(x * 0.4, lt, z * 0.4);
+        const from = new THREE.Vector3(x * k0, foot, z * k0), to = new THREE.Vector3(x * k1, lt, z * k1);
         const mid = from.clone().add(to).multiplyScalar(0.5);
         const len = from.distanceTo(to);
         const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), to.clone().sub(from).normalize());
@@ -232,8 +257,8 @@ function Tower({ s }: { s: LSeg }) {
         );
       })}
       {[0.9, 1.9].map((h) => (
-        <mesh key={h} position={[0, s.y0 + h, 0]} rotation={[Math.PI / 2, 0, 0]} material={redMat}>
-          <torusGeometry args={[0.8 - h * 0.17, 0.05, 6, 4]} />
+        <mesh key={h} position={[0, s.y0 + h, 0]} rotation={[Math.PI / 2, 0, Math.PI / 4]} material={redMat}>
+          <torusGeometry args={[half(s.y0 + h) * Math.SQRT2, 0.05, 6, 4]} />
         </mesh>
       ))}
       <mesh position={[0, lt + 0.15, 0]} material={metal}><cylinderGeometry args={[0.33, 0.45, 0.3, 16]} /></mesh>
